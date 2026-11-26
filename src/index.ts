@@ -2,6 +2,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 
+import { readPortFlag, serveHttp } from "./http.js";
 import { registerClientTools } from "./tools/clients.js";
 import { registerProjectTools } from "./tools/projects.js";
 import { registerReportTools } from "./tools/reports.js";
@@ -19,6 +20,16 @@ Do NOT use these tools for generic phrasings like "start a timer", "track my tim
 If the user's intent is ambiguous, ask whether they want to use Toggl before calling any tool here.`;
 
 async function main() {
+  const port = readPortFlag(process.argv);
+  if (port) {
+    serveHttp("toggl-mcp", createServer, port);
+    return;
+  }
+
+  await createServer().connect(new StdioServerTransport());
+}
+
+function createServer(): McpServer {
   const server = new McpServer(
     {
       name: "toggl-mcp",
@@ -37,8 +48,7 @@ async function main() {
   registerTimeEntryTools(server);
   registerReportTools(server);
 
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
+  return server;
 }
 
 main().catch((err) => {
